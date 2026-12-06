@@ -243,6 +243,25 @@ select.form-mode{border:1.5px solid var(--navy);}
   .th-foot{flex-wrap:wrap;}
 }
 .ss-roof img{display:block;width:100%;border-radius:14px;}
+/* aba Projeção no telhado */
+.pj-mut{color:var(--muted);font-size:11.5px;}
+.pj-table{table-layout:fixed;}
+.pj-table td{vertical-align:middle;}
+.pj-kwp{display:block;}
+.pj-table tr.pj-sel td{background:var(--cyan-light);}
+.pj-form-acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.pj-modal{max-width:720px;}
+.pj-prev{display:block;max-width:100%;max-height:62vh;width:auto;height:auto;margin:14px auto;border-radius:10px;box-shadow:0 4px 18px rgba(11,31,75,.18);}
+.pj-acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;}
+@media(max-width:640px){
+  .pj-table,.pj-table tbody,.pj-table tr,.pj-table td{display:block;width:auto;}
+  .pj-table{table-layout:auto;}
+  .pj-table thead{display:none;}
+  .pj-table tr{padding:10px 0;border-bottom:1px solid var(--line);}
+  .pj-table td{border:0;padding:3px 0;}
+  .pj-table td:nth-child(2),.pj-table td:nth-child(3){display:inline-block;margin-right:14px;font-size:12px;color:var(--muted);}
+  .pj-kwp{display:inline;margin-left:6px;}
+}
 
 
 /* ---- Sistema híbrido ---- */
@@ -1429,6 +1448,7 @@ window.exportFullBackup = ()=>{
       clients: STATE.clients, kits: STATE.kits, irradiation: STATE.irradiation,
       cardRates: STATE.cardRates, bank: STATE.bank, companyText: STATE.companyText,
       proposals: STATE.proposals, contracts: STATE.contracts, procuracoes: STATE.procuracoes, obras: STATE.obras, despesas: STATE.despesas, contratada: STATE.contratada,
+      projecoes: STATE.projecoes,
       funnelStages: STATE.funnelStages, funnelCards: STATE.funnelCards, funnelTags: STATE.funnelTags,
       calcParams: STATE.calcParams, proposalSettings: STATE.proposalSettings
     }
@@ -1468,6 +1488,7 @@ async function handleImportBackup(e){
   STATE.obras = d.obras || [];
   STATE.despesas = d.despesas || {recorrentes:[], meses:{}};
   STATE.contratada = d.contratada || {...DEFAULT_CONTRATADA};
+  STATE.projecoes = d.projecoes || [];
   STATE.funnelStages = (d.funnelStages && d.funnelStages.length) ? d.funnelStages : DEFAULT_FUNNEL_STAGES.map(s=>({...s}));
   STATE.funnelCards = d.funnelCards || [];
   STATE.funnelTags = d.funnelTags || [];
@@ -1478,6 +1499,7 @@ async function handleImportBackup(e){
     saveKey('clients', STATE.clients), saveKey('kits', STATE.kits), saveKey('irradiation', STATE.irradiation),
     saveKey('cardRates', STATE.cardRates), saveKey('bank', STATE.bank), saveKey('companyText', STATE.companyText),
     saveKey('proposals', STATE.proposals), saveKey('contracts', STATE.contracts), saveKey('procuracoes', STATE.procuracoes), saveKey('obras', STATE.obras), saveKey('despesas', STATE.despesas), saveKey('contratada', STATE.contratada),
+    saveKey('projecoes', STATE.projecoes),
     saveKey('funnelStages', STATE.funnelStages), saveKey('funnelCards', STATE.funnelCards), saveKey('funnelTags', STATE.funnelTags)
   ]);
   toast('Backup restaurado com sucesso.');
@@ -1614,7 +1636,7 @@ const DAYS_IN_MONTH=[31,28,31,30,31,30,31,31,30,31,30,31];
 let STATE = {
   clients:[], kits:[], irradiation:[], cardRates:{...DEFAULT_CARD_RATES},
   bank:{...DEFAULT_BANK}, companyText:{...DEFAULT_COMPANY_TEXT}, proposals:[], contracts:[], procuracoes:[], obras:[], despesas:{recorrentes:[], meses:{}},
-  contratada:{...DEFAULT_CONTRATADA},
+  contratada:{...DEFAULT_CONTRATADA}, projecoes:[],
   funnelStages:DEFAULT_FUNNEL_STAGES.map(s=>({...s})), funnelCards:[], funnelTags:[],
   calcParams:null, proposalSettings:null
 };
@@ -1633,6 +1655,7 @@ async function loadAll(){
   STATE.obras = await loadKey('obras', []);
   STATE.despesas = await loadKey('despesas', {recorrentes:[], meses:{}});
   STATE.contratada = await loadKey('contratada', DEFAULT_CONTRATADA);
+  STATE.projecoes = await loadKey('projecoes', []);
   STATE.funnelStages = await loadKey('funnelStages', DEFAULT_FUNNEL_STAGES.map(s=>({...s})));
   STATE.funnelCards = await loadKey('funnelCards', []);
   STATE.funnelTags = await loadKey('funnelTags', []);
@@ -1677,6 +1700,7 @@ const NAV_ITEMS = [
   {id:'funil', icon:ICONS.funnel, label:'Funil de Vendas', desc:'Acompanhe as negociações em andamento.'},
   {id:'nova', icon:ICONS.fileEdit, label:'Nova Proposta', desc:'Monte uma proposta comercial passo a passo.'},
   {id:'propostas', icon:ICONS.fileList, label:'Propostas Salvas', desc:'Consulte, baixe PDFs e gere contratos.'},
+  {id:'telhado', icon:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11 12 3.5l9.5 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M8 12h8v5H8z"/><path d="M12 12v5M8 14.5h8"/></svg>', label:'Projeção no telhado', desc:'Simule as placas sobre a imagem de satélite e baixe a imagem com a logo.'},
   {id:'controle', icon:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v2h6V3"/><path d="m9 13 2 2 4-4"/></svg>', label:'Controle de Implantação', desc:'Obra, equipamento, homologação e vistoria dos clientes fechados.'},
   {id:'despesas', icon:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2Z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>', label:'Despesas do Escritório', desc:'Custos fixos do escritório e lucro final.'},
   {id:'financeiro', icon:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>', label:'Controle Financeiro', desc:'Saldo, custos e margem de cada cliente fechado.'},
@@ -1755,11 +1779,11 @@ function renderSideNav(){
   box.innerHTML =
     `<button class="sn-new ${ativo==='nova'?'active':''}" title="Nova proposta" onclick="goToTab('nova')">${nova.icon}<span>Nova proposta</span></button>` +
     item('dashboard', SN_ICON_HOME, 'Início') +
-    NAV_ITEMS.filter(n=>n.id!=='nova').sort((a,b)=>(a.id==='despesas')-(b.id==='despesas')).map(n=>item(n.id, n.icon, ({clientes:'Clientes',funil:'Funil de vendas',propostas:'Propostas',controle:'Controle de Implantação',financeiro:'Controle Financeiro',despesas:'Despesas do Escritório'})[n.id]||n.label)).join('');
+    NAV_ITEMS.filter(n=>n.id!=='nova').sort((a,b)=>(a.id==='despesas')-(b.id==='despesas')).map(n=>item(n.id, n.icon, ({clientes:'Clientes',funil:'Funil de vendas',propostas:'Propostas',telhado:'Projeção no telhado',controle:'Controle de Implantação',financeiro:'Controle Financeiro',despesas:'Despesas do Escritório'})[n.id]||n.label)).join('');
   document.querySelectorAll('.sn-foot .sn-item[data-tab]').forEach(b=>b.classList.toggle('active', b.dataset.tab===ativo));
 }
 function navCount(id){
-  const n = id==='clientes'?STATE.clients.length : id==='funil'?STATE.funnelCards.length : id==='propostas'?STATE.proposals.length : null;
+  const n = id==='clientes'?STATE.clients.length : id==='funil'?STATE.funnelCards.length : id==='propostas'?STATE.proposals.length : id==='telhado'?(STATE.projecoes||[]).length : null;
   if(id==='controle'){ try{ const a = obrasAlertas(); return a ? `<em class="sn-count sn-alert" title="${a} cliente${a===1?'':'s'} com prazo atrasado ou vencendo">${a}</em>` : ''; }catch(e){ return ''; } }
   if(id==='dashboard'){ try{ const l = calcLembretes(); const t = l.follow.length; return t ? `<em class="sn-count sn-alert" title="${t} follow-up${t===1?'':'s'} para hoje">${t}</em>` : ''; }catch(e){ return ''; } }
   return n==null ? '' : `<em class="sn-count">${n}</em>`;
@@ -2784,6 +2808,7 @@ function renderMain(){
   else if(ACTIVE_TAB==='funil') m.innerHTML = viewFunil();
   else if(ACTIVE_TAB==='nova') m.innerHTML = viewNovaProposta();
   else if(ACTIVE_TAB==='propostas') m.innerHTML = viewPropostas();
+  else if(ACTIVE_TAB==='telhado') m.innerHTML = viewProjecaoTelhado();
   else if(ACTIVE_TAB==='contrato') m.innerHTML = viewContratoEditor();
   else if(ACTIVE_TAB==='procuracao') m.innerHTML = viewProcuracaoEditor();
   else if(ACTIVE_TAB==='config') m.innerHTML = viewConfiguracoes();
@@ -5535,8 +5560,9 @@ function thMarcas(ctx, W, H, pxm, u){
   ctx.fillText('Imagem de satélite © Google', W - 12*u, H - 10*u);
   ctx.restore();
 }
-/* imagem final (JPEG) recortada em volta das placas, para o PDF */
-async function telhadoExportar(t){
+/* recorte (1600 × 1380) em volta das placas: o mesmo na página do PDF e na
+   imagem avulsa com a logo (aba Projeção no telhado) */
+async function telhadoCanvas(t){
   const img = await thCarregarImagem(t);
   const k = 1/thMpp(t.lat, t.zoom);
   let x0=Infinity, y0=Infinity, x1=-Infinity, y1=-Infinity;
@@ -5559,8 +5585,10 @@ async function telhadoExportar(t){
   const s = W/(wm*k);
   thDesenhar(ctx, t, img, { s, ox: W/2 - (TH_IMG/2 + cx*k)*s, oy: H/2 - (TH_IMG/2 + cy*k)*s }, {});
   thMarcas(ctx, W, H, k*s, 2);
-  return cv.toDataURL('image/jpeg', 0.9);
+  return cv;
 }
+/* imagem final (JPEG) para o PDF */
+async function telhadoExportar(t){ return (await telhadoCanvas(t)).toDataURL('image/jpeg', 0.9); }
 
 /* ---------- editor (janela em tela cheia) ---------- */
 function thAbrir(t0, opts){
@@ -6022,6 +6050,300 @@ window.editarTelhadoProposta = (id)=>{
       toast(p.telhado ? 'Layout do telhado salvo. Ele aparece no PDF desta proposta.' : 'Layout removido da proposta.');
     } });
 };
+
+/* =========================================================================
+   PROJEÇÃO NO TELHADO (aba própria, sem proposta)
+   O mesmo desenho da página "Seu sistema no telhado" da proposta, para
+   mostrar ao cliente antes (ex.: pelo WhatsApp). Guarda só o local e a
+   posição das placas, como a proposta; a imagem com a logo da SUPERSUNN é
+   montada na hora (a imagem de satélite não é guardada).
+   ========================================================================= */
+const pjFormVazio = ()=>({ editId:'', clientId:'', titulo:'', endereco:'', alvo:'', modW:'' });
+let PJ_FORM = pjFormVazio();
+let PJ_IMG = null;                                     // imagem aberta: { id, blob, url, nome }
+
+function pjNum(v){ const n = parseFloat(String(v==null?'':v).replace(',', '.')); return isFinite(n) && n > 0 ? n : 0; }
+function pjKwp(pj){ const w = pjNum(pj.modW); return w ? telhadoContagem(pj.telhado)*w/1000 : 0; }
+function pjFmtKwp(v){ return v.toFixed(2).replace('.', ',') + ' kWp'; }
+function pjFmtMedida(t){ return `${String(+t.modC).replace('.', ',')} × ${String(+t.modL).replace('.', ',')} m`; }
+function pjPropostasDoCliente(clientId){
+  if(!clientId) return [];
+  return STATE.proposals.filter(p=>p.clientId===clientId).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')));
+}
+/* layout já desenhado na proposta mais recente do cliente (o editor abre com ele) */
+function pjLayoutDoCliente(clientId){
+  const p = pjPropostasDoCliente(clientId).find(x=>telhadoContagem(x.telhado));
+  return p ? p.telhado : null;
+}
+function pjNomeArquivo(pj){
+  const base = String(pj.titulo||'cliente').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60);
+  return `Projecao_telhado_${base || 'cliente'}.jpg`;
+}
+
+function viewProjecaoTelhado(){
+  const ok = !!gmapsKey(), f = PJ_FORM, editando = !!f.editId;
+  const lista = (STATE.projecoes||[]).slice().sort((a,b)=>String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||'')));
+  const clientes = STATE.clients.slice().sort((a,b)=>String(a.nome||'').localeCompare(String(b.nome||''), 'pt-BR'));
+  const temLayout = !editando && !!pjLayoutDoCliente(f.clientId);
+  const linhas = lista.map(pj=>{
+    const n = telhadoContagem(pj.telhado), kwp = pjKwp(pj), dt = pj.updatedAt || pj.createdAt;
+    return `<tr${f.editId===pj.id?' class="pj-sel"':''}>
+      <td><b>${esc(pj.titulo||'Sem nome')}</b>${pj.endereco?`<br><span class="pj-mut">${esc(pj.endereco)}</span>`:''}</td>
+      <td>${n} módulo${n===1?'':'s'}${kwp?`<span class="pj-mut pj-kwp">${pjFmtKwp(kwp)}</span>`:''}</td>
+      <td>${dt ? new Date(dt).toLocaleDateString('pt-BR') : '—'}</td>
+      <td class="actions-col">
+        <button class="btn btn-accent btn-sm" onclick="pjGerarImagem('${pj.id}', this)" ${ok?'':'disabled'}>Gerar imagem</button>
+        <button class="btn btn-outline btn-sm" onclick="pjEditar('${pj.id}')">Editar</button>
+        <button class="btn btn-danger btn-sm" onclick="pjExcluir('${pj.id}')">Excluir</button>
+      </td>
+    </tr>`;
+  }).join('');
+  return `<div class="card">
+    <h2>${editando ? 'Editar projeção' : 'Projeção no telhado'}</h2>
+    <div class="sub">${editando ? 'Altere os dados e salve, ou abra o desenho para mexer nas placas.' : 'Posicione as placas, em escala, sobre a imagem de satélite do imóvel e baixe uma imagem com a logo da SUPERSUNN para enviar ao cliente. Não cria proposta.'}</div>
+    ${!ok?`<div class="help">Para usar, cadastre a chave do Google Maps em <b>Configurações → Google Maps</b>.</div>`:''}
+    <form id="pj-form" onsubmit="event.preventDefault(); pjDesenhar();">
+      <div class="row">
+        <div class="field"><label for="pj-cli">Cliente cadastrado (opcional)</label>
+          <select id="pj-cli" onchange="pjEscolherCliente(this.value)">
+            <option value="">Nenhum</option>
+            ${clientes.map(c=>`<option value="${esc(c.id)}" ${c.id===f.clientId?'selected':''}>${esc(c.nome||'Sem nome')}</option>`).join('')}
+          </select></div>
+        <div class="field"><label for="pj-tit">Nome na imagem</label>
+          <input id="pj-tit" value="${esc(f.titulo)}" placeholder="Ex.: Residência Silva" maxlength="80" oninput="PJ_FORM.titulo=this.value"></div>
+      </div>
+      <div class="field"><label for="pj-end">Endereço do imóvel</label>
+        <input id="pj-end" value="${esc(f.endereco)}" placeholder="Rua, número, bairro, cidade - UF, ou as coordenadas" oninput="PJ_FORM.endereco=this.value"></div>
+      <div class="row">
+        <div class="field"><label for="pj-alvo">Quantidade de módulos (opcional)</label>
+          <input id="pj-alvo" type="number" min="1" max="500" step="1" value="${esc(f.alvo)}" oninput="PJ_FORM.alvo=this.value"></div>
+        <div class="field"><label for="pj-modw">Potência do módulo, em W (opcional)</label>
+          <input id="pj-modw" type="number" min="100" max="1000" step="5" value="${esc(f.modW)}" placeholder="Ex.: 610" oninput="PJ_FORM.modW=this.value"></div>
+      </div>
+      <div class="help" id="pj-aviso" ${temLayout?'':'hidden'}>A proposta mais recente deste cliente já tem as placas desenhadas no telhado: o editor abre com esse desenho, e você pode ajustar.</div>
+      <div class="help">A quantidade de módulos vira a meta no editor ("8 de 10 placas posicionadas"). Com a potência do módulo, a imagem mostra também a potência do sistema.</div>
+      <div class="pj-form-acts">
+        <button type="submit" class="btn btn-accent" ${ok?'':'disabled'}>${editando ? 'Salvar e abrir o desenho' : 'Desenhar no telhado'}</button>
+        ${editando ? `<button type="button" class="btn btn-outline" onclick="pjSalvarDados()">Salvar só os dados</button>
+        <button type="button" class="btn btn-outline" onclick="pjCancelarEdicao()">Cancelar</button>` : ''}
+      </div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Projeções salvas (${lista.length})</h2>
+    ${lista.length ? `<div style="overflow:auto"><table class="pj-table">
+      <thead><tr><th style="width:38%">Cliente / imóvel</th><th style="width:16%">Sistema</th><th style="width:12%">Data</th><th style="width:34%"></th></tr></thead>
+      <tbody>${linhas}</tbody></table></div>`
+    : `<div class="empty"><b>Nenhuma projeção salva</b>Preencha os dados acima e clique em "Desenhar no telhado".</div>`}
+  </div>${pjModalHtml()}`;
+}
+
+window.pjEscolherCliente = (id)=>{
+  PJ_FORM.clientId = id || '';
+  const aviso = document.getElementById('pj-aviso');
+  const c = STATE.clients.find(x=>x.id===id);
+  if(!c){ if(aviso) aviso.hidden = true; return; }
+  const preencher = (campo, el, v)=>{ PJ_FORM[campo] = v; const e = document.getElementById(el); if(e) e.value = v; };
+  preencher('titulo', 'pj-tit', c.nome || '');
+  preencher('endereco', 'pj-end', thEnderecoCliente(c));
+  const p = pjPropostasDoCliente(id)[0], q = p ? parseInt((p.contratoEquip||{}).modulosQtd)||0 : 0;
+  preencher('alvo', 'pj-alvo', q ? String(q) : '');
+  preencher('modW', 'pj-modw', (q && +p.kwp > 0) ? String(Math.round(p.kwp*1000/q/5)*5) : '');
+  if(aviso) aviso.hidden = !!PJ_FORM.editId || !pjLayoutDoCliente(id);
+};
+function pjDadosForm(){
+  const f = PJ_FORM;
+  return { titulo: (f.titulo||'').trim(), clientId: f.clientId||'', endereco: (f.endereco||'').trim(), alvo: parseInt(f.alvo)||0, modW: pjNum(f.modW) };
+}
+function pjValidar(d){
+  if(d.titulo) return true;
+  toast('Informe o nome que vai aparecer na imagem.');
+  const e = document.getElementById('pj-tit'); if(e) e.focus();
+  return false;
+}
+/* abre o editor; ao salvar, grava a projeção (nova ou a que está em edição) e já gera a imagem */
+window.pjDesenhar = ()=>{
+  if(!gmapsKey()){ toast('Cadastre a chave do Google Maps em Configurações → Google Maps.'); return; }
+  const d = pjDadosForm(); if(!pjValidar(d)) return;
+  const editId = PJ_FORM.editId, pj0 = editId ? (STATE.projecoes||[]).find(x=>x.id===editId) : null;
+  if(editId && !pj0){ PJ_FORM = pjFormVazio(); renderMain(); return; }
+  thAbrir(pj0 ? pj0.telhado : pjLayoutDoCliente(d.clientId), { titulo: d.titulo, alvo: d.alvo, endereco: d.endereco,
+    onSave: async (t)=>{
+      if(!telhadoContagem(t)){ toast(pj0 ? 'Layout sem placas: a projeção não foi alterada.' : 'Layout sem placas: nada foi salvo.'); return; }
+      let pj = pj0;
+      if(pj){ Object.assign(pj, d, { telhado:t }); stampUpdated(pj); }
+      else { pj = stampCreated({ id: uid(), ...d, telhado: t }); STATE.projecoes.push(pj); }
+      await saveKey('projecoes', STATE.projecoes);
+      PJ_FORM = pjFormVazio();
+      renderMain();
+      pjGerarImagem(pj.id);
+    } });
+};
+window.pjEditar = (id)=>{
+  const pj = (STATE.projecoes||[]).find(x=>x.id===id); if(!pj) return;
+  PJ_FORM = { editId: id, clientId: pj.clientId||'', titulo: pj.titulo||'', endereco: pj.endereco||'',
+    alvo: pj.alvo ? String(pj.alvo) : '', modW: pj.modW ? String(pj.modW) : '' };
+  renderMain();
+  window.scrollTo({ top:0, behavior:'smooth' });
+  const e = document.getElementById('pj-tit'); if(e) e.focus({ preventScroll:true });
+};
+window.pjCancelarEdicao = ()=>{ PJ_FORM = pjFormVazio(); renderMain(); };
+window.pjSalvarDados = async ()=>{
+  const pj = (STATE.projecoes||[]).find(x=>x.id===PJ_FORM.editId);
+  if(!pj){ PJ_FORM = pjFormVazio(); renderMain(); return; }
+  const d = pjDadosForm(); if(!pjValidar(d)) return;
+  Object.assign(pj, d); stampUpdated(pj);
+  await saveKey('projecoes', STATE.projecoes);
+  PJ_FORM = pjFormVazio();
+  renderMain();
+  toast('Dados da projeção salvos.');
+};
+window.pjExcluir = (id)=>{
+  const idx = (STATE.projecoes||[]).findIndex(x=>x.id===id); if(idx<0) return;
+  const pj = STATE.projecoes[idx];
+  STATE.projecoes.splice(idx, 1);
+  if(PJ_FORM.editId===id) PJ_FORM = pjFormVazio();
+  renderMain();
+  scheduleUndoableDelete(`Projeção "${pj.titulo||'sem nome'}" excluída.`,
+    async ()=>{ await saveKey('projecoes', STATE.projecoes); },
+    ()=>{ STATE.projecoes.splice(idx, 0, pj); renderMain(); });
+};
+
+/* ---------- imagem com a logo ---------- */
+window.pjGerarImagem = async (id, btn)=>{
+  const pj = (STATE.projecoes||[]).find(x=>x.id===id); if(!pj) return;
+  if(!gmapsKey()){ toast('Cadastre a chave do Google Maps em Configurações → Google Maps.'); return; }
+  if(!telhadoContagem(pj.telhado)){ toast('Esta projeção não tem placas. Clique em "Editar" e abra o desenho.'); return; }
+  const gerar = async ()=>{
+    try{
+      const cv = await pjImagemMarca(pj);
+      const blob = await new Promise((res, rej)=>cv.toBlob(b=>b ? res(b) : rej(new Error('o navegador não gerou o arquivo')), 'image/jpeg', 0.9));
+      pjFecharImagem(true);
+      PJ_IMG = { id, blob, url: URL.createObjectURL(blob), nome: pjNomeArquivo(pj) };
+      if(ACTIVE_TAB==='telhado') renderMain();
+    }catch(e){ console.error('projeção no telhado', e); toast('Não consegui gerar a imagem: ' + e.message); }
+  };
+  if(btn) await runBusy(btn, 'Gerando...', gerar);
+  else { toast('Projeção salva. Gerando a imagem...'); await gerar(); }
+};
+function pjModalHtml(){
+  if(!PJ_IMG) return '';
+  const pj = (STATE.projecoes||[]).find(x=>x.id===PJ_IMG.id) || {};
+  return `<div class="modal-overlay" onclick="if(event.target===this) pjFecharImagem()">
+    <div class="modal-box pj-modal" role="dialog" aria-modal="true" aria-label="Imagem da projeção no telhado">
+      <button class="modal-close" onclick="pjFecharImagem()" aria-label="Fechar">&times;</button>
+      <h3>${esc(pj.titulo||'Projeção no telhado')}</h3>
+      <div class="sub">Imagem com a logo da SUPERSUNN, pronta para enviar ao cliente.</div>
+      <img class="pj-prev" src="${PJ_IMG.url}" alt="Placas desenhadas sobre a imagem de satélite do telhado">
+      <div class="pj-acts">
+        ${pjPodeCompartilhar() ? `<button class="btn btn-outline" onclick="pjCompartilhar()">Compartilhar</button>` : ''}
+        <button class="btn btn-accent" onclick="pjBaixar()">Baixar imagem</button>
+      </div>
+    </div>
+  </div>`;
+}
+function pjArquivo(){ return new File([PJ_IMG.blob], PJ_IMG.nome, { type:'image/jpeg' }); }
+function pjPodeCompartilhar(){
+  try{ return !!(PJ_IMG && navigator.canShare && navigator.share && navigator.canShare({ files:[pjArquivo()] })); }catch(e){ return false; }
+}
+window.pjBaixar = ()=>{ if(PJ_IMG) downloadBlob(PJ_IMG.blob, PJ_IMG.nome, 'image/jpeg'); };
+window.pjCompartilhar = async ()=>{
+  if(!PJ_IMG) return;
+  try{ await navigator.share({ files:[pjArquivo()] }); }
+  catch(e){ if(e && e.name==='AbortError') return; toast('Não deu para compartilhar por aqui. Use "Baixar imagem".'); }
+};
+window.pjFecharImagem = (semRender)=>{
+  if(PJ_IMG){ URL.revokeObjectURL(PJ_IMG.url); PJ_IMG = null; }
+  if(semRender!==true) renderMain();
+};
+
+function pjCarregarPng(b64){
+  return new Promise((res, rej)=>{
+    const i = new Image();
+    i.onload = ()=>res(i); i.onerror = ()=>rej(new Error('não carreguei a logo'));
+    i.src = 'data:image/png;base64,' + b64;
+  });
+}
+async function pjFontes(){
+  try{
+    if(!document.fonts || !document.fonts.load) return;
+    await Promise.race([
+      Promise.all(['500','600','700','800'].map(w=>document.fonts.load(`${w} 24px Montserrat`, 'Projeção ÁÇÕ'))),
+      new Promise(r=>setTimeout(r, 3000))
+    ]);
+  }catch(e){}
+}
+/* escolhe o maior tamanho (de tam até min) em que o texto cabe; se nem assim couber, corta com reticências */
+function pjCaber(ctx, txt, maxW, peso, tam, min){
+  txt = String(txt||'');
+  for(let s = tam; s >= min; s -= 2){
+    ctx.font = `${peso} ${s}px Montserrat, Arial, sans-serif`;
+    if(ctx.measureText(txt).width <= maxW) return txt;
+  }
+  let t = txt;
+  while(t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t.trimEnd() + '…';
+}
+function pjEspacamento(ctx, px){ if('letterSpacing' in ctx) ctx.letterSpacing = px + 'px'; }
+/* cabeçalho com a logo + o recorte do PDF (1600 × 1380) + números + rodapé com contatos */
+async function pjImagemMarca(pj){
+  await pjFontes();
+  const t = pj.telhado, n = telhadoContagem(t), kwp = pjKwp(pj), S = propSettings();
+  const [sat, logo, sol] = await Promise.all([telhadoCanvas(t), pjCarregarPng(LOGO_NEG_B64), pjCarregarPng(LOGO_SYMBOL_B64)]);
+  const W = sat.width, HC = 236, HN = 196, HR = 140, M = 64;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = HC + sat.height + HN + HR;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  const faixa = (y, h)=>{ const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#FF7A00'); g.addColorStop(1, '#FFC400'); ctx.fillStyle = g; ctx.fillRect(0, y, W, h); };
+
+  /* cabeçalho */
+  let g = ctx.createLinearGradient(0, 0, W, HC);
+  g.addColorStop(0, '#0B1F4B'); g.addColorStop(1, '#10306E');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, HC);
+  ctx.save(); ctx.globalAlpha = .08; ctx.drawImage(sol, W - 300, -130, 440, 440); ctx.restore();
+  const lh = 90, lw = lh*logo.width/logo.height;
+  ctx.drawImage(logo, M, (HC - 10 - lh)/2, lw, lh);
+  const xr = W - M, maxT = W - M - (M + lw + 56);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#FFC400'; ctx.font = '700 20px Montserrat, Arial, sans-serif';
+  pjEspacamento(ctx, 3); ctx.fillText('PROJEÇÃO NO TELHADO', xr, 82); pjEspacamento(ctx, 0);
+  ctx.fillStyle = '#fff'; ctx.fillText(pjCaber(ctx, pj.titulo || 'Seu sistema no telhado', maxT, 800, 46, 30), xr, 138);
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  ctx.fillText(pjCaber(ctx, `Simulação em escala de ${n} módulo${n===1?'':'s'} sobre a imagem de satélite do imóvel`, maxT, 500, 22, 15), xr, 180);
+  faixa(HC - 10, 10);
+
+  /* imagem de satélite com as placas (a mesma da proposta) */
+  ctx.drawImage(sat, 0, HC);
+
+  /* números */
+  let y = HC + sat.height;
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, y, W, HN);
+  const nums = [[String(n), n===1 ? 'módulo no layout' : 'módulos no layout'], [fmtMoney(n*t.modC*t.modL) + ' m²', 'área ocupada'], [pjFmtMedida(t), 'medida do módulo']];
+  if(kwp) nums.push([pjFmtKwp(kwp), 'potência do sistema']);
+  const cw = W/nums.length;
+  ctx.textAlign = 'center';
+  nums.forEach(([v, l], i)=>{
+    const cx = cw*i + cw/2;
+    if(i){ ctx.fillStyle = '#DDE3EC'; ctx.fillRect(Math.round(cw*i) - 1, y + 46, 2, HN - 92); }
+    ctx.fillStyle = '#0B1F4B'; ctx.fillText(pjCaber(ctx, v, cw - 48, 800, 46, 26), cx, y + 104);
+    ctx.fillStyle = '#63767F'; ctx.fillText(pjCaber(ctx, l, cw - 48, 600, 21, 14), cx, y + 142);
+  });
+
+  /* rodapé: contatos + aviso */
+  y += HN;
+  ctx.fillStyle = '#0B1F4B'; ctx.fillRect(0, y, W, HR);
+  faixa(y, 6);
+  ctx.drawImage(sol, M, y + 34, 72, 72);
+  const xt = M + 72 + 24, maxR = W - M - xt;
+  const contatos = [S.site, S.telefone, S.instagram].map(s=>String(s||'').trim()).filter(Boolean);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#fff';
+  ctx.fillText(pjCaber(ctx, contatos.length ? contatos.join('   •   ') : 'SUPERSUNN Energia Solar', maxR, 700, 25, 16), xt, y + 66);
+  ctx.fillStyle = 'rgba(255,255,255,.62)';
+  ctx.fillText(pjCaber(ctx, 'Imagem ilustrativa, em escala, sobre imagem de satélite (© Google). A posição final dos módulos é definida no projeto, após a visita técnica.', maxR, 500, 17, 12), xt, y + 102);
+  return cv;
+}
 
 /* ---------- Configurações → Google Maps ---------- */
 function viewGmapsConfig(){
@@ -6763,6 +7085,7 @@ function bindEscToCloseModals(){
     if(openFunnelCardId){ closeFunnelCard(); return; }
     if(obraEditId){ fecharObra(); return; }
     if(finEditId){ fecharFin(); return; }
+    if(PJ_IMG && !TH){ pjFecharImagem(); return; }
   });
 }
 
