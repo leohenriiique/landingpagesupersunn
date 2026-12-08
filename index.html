@@ -694,7 +694,9 @@ lf.addEventListener('submit', e => {
     economia25anos: Math.round(r.eco25), origem: 'landing-page', pagina: location.href.split('#')[0], criadoEm: new Date().toISOString(),
     utm: Object.fromEntries(new URLSearchParams(location.search)) };
   enviarLead(payload);
-  try{ if(window.fbq) fbq('track', 'Lead', {value: Math.round(r.invest), currency:'BRL'}); }catch(_){}
+  const eventId = novoEventId();   // o mesmo ID vai no pixel e na API de Conversões (a Meta conta uma vez só)
+  try{ if(window.fbq) fbq('track', 'Lead', {value: Math.round(r.invest), currency:'BRL'}, {eventID: eventId}); }catch(_){}
+  enviarCapi(payload, eventId);
   unlock(l);
   $('resultado').scrollIntoView({behavior:'smooth'});
 });
@@ -724,6 +726,28 @@ function enviarLead(p){
     }catch(_){}
   }
   if(CONFIG.leadWebhook){ try{ fetch(CONFIG.leadWebhook, {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(p), keepalive:true}).catch(()=>{}); }catch(_){} }
+}
+
+/* API de Conversões da Meta: o evento "Lead" também sai pelo servidor (função meta-capi no Supabase),
+   o que recupera leads que bloqueadores de anúncio escondem do pixel. Os dados pessoais são
+   criptografados (SHA-256) na função antes de ir para a Meta. Falhas aqui não afetam o lead. */
+function lerCookie(nome){ const m = document.cookie.match('(?:^|; )' + nome + '=([^;]*)'); return m ? decodeURIComponent(m[1]) : ''; }
+function novoEventId(){
+  try{ if(window.crypto && crypto.randomUUID) return crypto.randomUUID(); }catch(_){}
+  return 'lead-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+}
+function enviarCapi(p, eventId){
+  if(!CONFIG.supabaseUrl || !CONFIG.metaPixelId) return;
+  try{
+    let fbc = lerCookie('_fbc');
+    const fbclid = new URLSearchParams(location.search).get('fbclid');
+    if(!fbc && fbclid) fbc = 'fb.1.' + Date.now() + '.' + fbclid;
+    const corpo = { event_id: eventId, event_source_url: p.pagina, nome: p.nome, whatsapp: p.whatsapp, email: p.email || '',
+      cidade: p.cidade, uf: p.uf, value: p.investimentoEstimado, fbp: lerCookie('_fbp'), fbc };
+    // text/plain evita a pré-verificação de CORS; keepalive garante o envio mesmo se a página fechar
+    fetch(`${CONFIG.supabaseUrl}/functions/v1/meta-capi`, { method:'POST', keepalive:true,
+      headers:{ 'Content-Type':'text/plain;charset=UTF-8' }, body: JSON.stringify(corpo) }).catch(()=>{});
+  }catch(_){}
 }
 
 /* contatos e WhatsApp geral */
