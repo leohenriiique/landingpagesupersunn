@@ -67,6 +67,12 @@ p{margin:0;}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:9px;background:linear-gradient(90deg,var(--yellow) 0%,var(--orange) var(--p,30%),rgba(255,255,255,.22) var(--p,30%));outline:none;}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:6px solid var(--orange);cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);}
 input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:6px solid var(--orange);cursor:pointer;}
+.bill-input input::placeholder{color:#7D8AA0;opacity:1;}
+.bill-input.err{box-shadow:0 0 0 3px #FF6B6B;}
+.bill-row.vazio input[type=range]::-webkit-slider-thumb{border-color:#9FB0CC;}
+.bill-row.vazio input[type=range]::-moz-range-thumb{border-color:#9FB0CC;}
+.bill-err{color:#FFB4B4;font-size:13.5px;font-weight:600;margin:10px 0 0;}
+.bill-err:empty{display:none;}
 .sim-grid{display:grid;grid-template-columns:1fr;gap:16px;margin-top:20px;}
 .sim select,.fld input,.fld select{width:100%;height:50px;border-radius:var(--r-sm);border:1.5px solid transparent;background:#fff;color:var(--navy);font:inherit;font-weight:600;font-size:15px;padding:0 14px;}
 .seg{display:flex;background:rgba(255,255,255,.1);border-radius:var(--r-sm);padding:4px;gap:4px;}
@@ -370,11 +376,12 @@ footer a:hover{color:#fff;}
       <p class="lead">Simule em menos de 1 minuto quanto a sua conta pode cair com energia solar. Em 2027 os kits podem ficar mais caros, então vale simular antes da virada do ano.</p>
 
       <form class="sim" id="simForm" novalidate>
-        <label for="billRange">Quanto vem sua conta de luz por mês?</label>
-        <div class="bill-row">
-          <div class="bill-input"><b>R$</b><input id="billNum" inputmode="numeric" aria-label="Valor da conta em reais" value="450"></div>
-          <input type="range" id="billRange" min="100" max="3000" step="10" value="450" aria-label="Valor da conta">
+        <label for="billNum">Quanto vem sua conta de luz por mês?</label>
+        <div class="bill-row vazio" id="billRow">
+          <div class="bill-input"><b>R$</b><input id="billNum" inputmode="numeric" autocomplete="off" placeholder="0" aria-describedby="billErr"></div>
+          <input type="range" id="billRange" min="100" max="3000" step="10" value="100" aria-label="Valor da conta">
         </div>
+        <p class="bill-err" id="billErr" role="alert"></p>
         <div class="sim-grid">
           <div>
             <label for="uf">Estado</label>
@@ -742,7 +749,7 @@ const DISP = {mono:30, bi:50, tri:100};
 /* fator de simultaneidade por classe (fator de ajuste regulatório): parte da geração usada na hora, sem Fio B */
 const SIMULT = {casa:46, comercio:63, rural:53, industria:69};
 
-const state = { conta:450, uf:'MG', tipo:'casa', ligacao:'bi', unsure:false, lead:null, result:null };
+const state = { conta:null, uf:'MG', tipo:'casa', ligacao:'bi', unsure:false, lead:null, result:null };
 const $ = id => document.getElementById(id);
 const brl = (v, dec=0) => 'R$ ' + Number(v).toLocaleString('pt-BR',{minimumFractionDigits:dec, maximumFractionDigits:dec});
 const anosMeses = a => { if(a==null) return 'acima de 25 anos'; let y=Math.floor(a), m=Math.round((a-y)*12); if(m===12){y++;m=0;} return [y?`${y} ano${y>1?'s':''}`:'', m?`${m} ${m>1?'meses':'mês'}`:''].filter(Boolean).join(' e '); };
@@ -791,10 +798,10 @@ function syncRange(){
 const unlocked = () => !!state.lead;
 const MASK = {kwh:'000 kWh', kwp:'0,00 kWp', brl:'R$ 000', pct:'00%', txt:'R$ 000,00'};
 function render(){
-  const r = state.result = simular();
-  if(!unlocked()){
+  const r = state.result = state.conta == null ? null : simular();
+  if(!unlocked() || !r){
     $('rcKwh').textContent = MASK.kwh; $('rcKwp').textContent = MASK.kwp;
-    $('rcOld').textContent = brl(state.conta); $('rcNew').textContent = MASK.brl;
+    $('rcOld').textContent = state.conta == null ? MASK.brl : brl(state.conta); $('rcNew').textContent = MASK.brl;
     $('rcSave').textContent = 'R$ 000 por mês'; $('rcPctTxt').textContent = MASK.pct; $('rcPct').style.setProperty('--deg','220deg');
     ['rEco','rPct','rSys','rArea','rPay','r25','rGer'].forEach(id => $(id).textContent = id==='rPct' ? MASK.pct : (id==='rSys' ? '0,00 kWp' : (id==='rPay'||id==='rArea'||id==='rGer' ? '00 unidades' : MASK.txt)));
     return;
@@ -818,16 +825,47 @@ function render(){
   const rc = $('receipt'); rc.classList.remove('bump'); void rc.offsetWidth; rc.classList.add('bump');
   if(state.lead) $('waBtn').href = waLink(leadMessage(state.lead, r));
 }
+/* a conta começa vazia: a simulação só usa o valor que a pessoa digitou ou escolheu no controle */
 function setConta(v, from){
   v = Math.min(Math.max(Math.round(Number(String(v).replace(/\D/g,''))) || 0, 0), 20000);
   state.conta = Math.max(v, 60);
   if(from !== 'num') $('billNum').value = state.conta;
   if(from !== 'range') $('billRange').value = Math.min(Math.max(state.conta, 100), 3000);
+  marcarConta(true);
   syncRange(); render();
 }
+function limparConta(){
+  state.conta = null;
+  $('billRange').value = $('billRange').min;
+  marcarConta(false);
+  syncRange(); render();
+}
+function marcarConta(ok){
+  $('billRow').classList.toggle('vazio', !ok);
+  if(!ok) return;
+  $('billErr').textContent = '';
+  $('billNum').closest('.bill-input').classList.remove('err');
+  $('billNum').removeAttribute('aria-invalid');
+  if($('formErr').dataset.campo === 'conta'){ $('formErr').textContent = ''; $('formErr').dataset.campo = ''; }
+}
+function exigirConta(){
+  if(state.conta != null) return true;
+  $('billErr').textContent = 'Digite o valor da sua conta de luz para ver a sua economia.';
+  $('billNum').closest('.bill-input').classList.add('err');
+  $('billNum').setAttribute('aria-invalid', 'true');
+  $('billRow').scrollIntoView({behavior:'smooth', block:'center'});
+  setTimeout(() => $('billNum').focus({preventScroll:true}), 400);
+  return false;
+}
 $('billRange').addEventListener('input', e => setConta(e.target.value, 'range'));
-$('billNum').addEventListener('input', e => { const v = e.target.value.replace(/\D/g,''); e.target.value = v; if(v) setConta(v, 'num'); });
-$('billNum').addEventListener('blur', () => setConta($('billNum').value || 450));
+$('billNum').addEventListener('input', e => {
+  const v = e.target.value.replace(/\D/g,''); e.target.value = v;
+  if(v) setConta(v, 'num'); else if(!unlocked()) limparConta();
+});
+$('billNum').addEventListener('blur', () => {
+  const v = $('billNum').value;
+  if(v) setConta(v); else if(state.conta != null) $('billNum').value = state.conta;
+});
 const ufSel = $('uf');
 Object.keys(UF_NOMES).sort((a,b)=>UF_NOMES[a].localeCompare(UF_NOMES[b])).forEach(uf => ufSel.add(new Option(UF_NOMES[uf], uf, uf===state.uf, uf===state.uf)));
 ufSel.addEventListener('change', () => { state.uf = ufSel.value; render(); });
@@ -840,8 +878,11 @@ document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e
 }));
 function goToLead(){
   if(unlocked()){ $('resultado').scrollIntoView({behavior:'smooth'}); return; }
+  if(!exigirConta()) return;
   $('resultado').scrollIntoView({behavior:'smooth'});
-  setTimeout(()=>document.querySelector('#leadForm input[name=nome]').focus({preventScroll:true}), 500);
+  const f = $('leadForm');
+  const alvo = [f.nome, f.whatsapp, f.cidade].find(i => !i.value.trim()) || f.querySelector('button[type=submit]');
+  setTimeout(()=>alvo.focus({preventScroll:true}), 500);
 }
 $('simForm').addEventListener('submit', e => { e.preventDefault(); goToLead(); });
 $('rcUnlockBtn').addEventListener('click', goToLead);
@@ -912,7 +953,13 @@ lf.addEventListener('submit', e => {
   $('formErr').textContent = erro;
   $('formErr').dataset.campo = lf.whatsapp.classList.contains('err') ? 'whatsapp' : '';
   if(erro) return;
-  const r = state.result;
+  if(state.conta == null){
+    $('formErr').textContent = 'Falta só o valor da sua conta de luz, no início da página.';
+    $('formErr').dataset.campo = 'conta';
+    exigirConta();
+    return;
+  }
+  const r = state.result || simular();
   state.lead = l;
   const payload = { ...l, uf: state.uf, contaMensal: state.conta, tipoImovel: state.tipo, ligacao: state.unsure ? 'nao_sei' : state.ligacao,
     consumoKwh: Math.round(r.consumo), kwp: +r.kwp.toFixed(2), modulos: r.modulos, investimentoEstimado: Math.round(r.invest),
@@ -990,6 +1037,7 @@ if(CONFIG.metaPixelId){
   fbq('init', CONFIG.metaPixelId); fbq('track', 'PageView');
 }
 
+$('billNum').value = ''; $('billRange').value = $('billRange').min;
 syncRange(); render();
 /* a simulação começa bloqueada a cada abertura da página; apaga o desbloqueio salvo por versões antigas */
 try{ localStorage.removeItem('supersunn_lead'); }catch(_){}
