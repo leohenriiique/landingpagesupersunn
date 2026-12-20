@@ -459,7 +459,7 @@ footer a:hover{color:#fff;}
           <div class="res-item"><small>Economia em 25 anos</small><b id="r25">—</b></div>
           <div class="res-item"><small>Geração mensal</small><b id="rGer">—</b></div>
         </div>
-        <p class="res-note" id="resNote">Estimativa com base na irradiação média do estado, tarifa de R$ 1,17/kWh com reajuste de 6% ao ano, iluminação pública de R$ 50,00 e cobrança do Fio B da Lei 14.300. O valor final depende da visita técnica.</p>
+        <p class="res-note" id="resNote">Estimativa com base na irradiação média do estado, tarifa de R$ 1,17/kWh com reajuste de 6% ao ano, iluminação pública de R$ 50,00, cobrança do Fio B da Lei 14.300 e ECR a partir de 2027. O valor final depende da visita técnica.</p>
       </div>
       <div class="res-right">
         <div id="leadBox">
@@ -618,7 +618,8 @@ footer a:hover{color:#fff;}
       <div class="law-points">
         <div><i class="dot"></i><p><b>O Fio B incide só sobre a energia compensada</b><span>A energia que você usa no momento em que gera não paga essa taxa.</span></p></div>
         <div><i class="dot"></i><p><b>Não existe cobrança em dobro</b><span>Você paga o maior valor entre a taxa mínima da distribuidora e o consumo da rede com o Fio B, nunca os dois somados.</span></p></div>
-        <div><i class="dot"></i><p><b>Nosso simulador já faz essa conta</b><span>Todos os valores desta página consideram o Fio B ano a ano e o reajuste da tarifa.</span></p></div>
+        <div><i class="dot"></i><p><b>Em 2027 entra o ECR</b><span>Um encargo novo que reduz parte do desconto da energia que volta da rede como crédito. Ele vem somado à conta.</span></p></div>
+        <div><i class="dot"></i><p><b>Nosso simulador já faz essa conta</b><span>Todos os valores desta página consideram o Fio B ano a ano, o ECR a partir de 2027 e o reajuste da tarifa.</span></p></div>
       </div>
     </div>
     <div class="fiob" aria-label="Percentual do Fio B cobrado por ano">
@@ -681,7 +682,7 @@ footer a:hover{color:#fff;}
     <div class="faq">
       <details><summary>Os kits vão ficar mais caros em 2027?</summary><p>Pode acontecer. Em janeiro a CBS entra no lugar do PIS e da Cofins, e as baterias importadas da China perdem um incentivo de exportação. Ainda não dá para saber o tamanho do impacto nos preços, por isso vale simular agora e receber a proposta com os valores atuais.</p></details>
       <details><summary>A conta do antes e depois é real?</summary><p>Sim. São as contas de outubro e novembro de 2026 de um cliente residencial em Uberlândia, emitidas pela CEMIG. Ocultamos os dados pessoais. A economia de cada imóvel depende do consumo, da tarifa e do sistema instalado.</p></details>
-      <details><summary>A conta de luz zera?</summary><p>Não chega a zero. Você continua pagando a taxa mínima da distribuidora (custo de disponibilidade) e a iluminação pública, e, pela Lei 14.300, uma parte do Fio B sobre a energia compensada. Mesmo assim, a redução costuma ser grande, como mostra o simulador.</p></details>
+      <details><summary>A conta de luz zera?</summary><p>Não chega a zero. Você continua pagando a taxa mínima da distribuidora (custo de disponibilidade) e a iluminação pública, e, pela Lei 14.300, uma parte do Fio B sobre a energia compensada. A partir de 2027, entra também o ECR, um encargo que reduz parte desse desconto. Mesmo assim, a redução costuma ser grande, como mostra o simulador.</p></details>
       <details><summary>E nos dias nublados ou à noite?</summary><p>Você continua recebendo energia da rede normalmente. A energia que sobra nos dias de sol vira crédito e é usada à noite, em dias nublados e nos meses seguintes.</p></details>
       <details><summary>Quanto tempo leva para o sistema se pagar?</summary><p>Depende do valor da conta, da tarifa da sua região e do tamanho do sistema. O simulador mostra uma estimativa para o seu caso, e a proposta traz o cálculo completo ano a ano.</p></details>
       <details><summary>Dá para financiar?</summary><p>Sim. Trabalhamos com financiamento solar e parcelamento no cartão. Em muitos casos a parcela fica perto do valor que você deixa de pagar na conta de luz.</p></details>
@@ -738,7 +739,10 @@ const CONFIG = {
   tarifa: 1.17,                          // R$/kWh com impostos (média usada na estimativa)
   precoFixo: 4000, precoPorKwp: 2700,    // investimento estimado = fixo + kWp × preço
   moduloW: 600, areaPorModulo: 1.13 * 2.35,   // módulo de 600 W, 1,13 m × 2,35 m
-  reajusteTarifa: 6, degradacao: 0.5, fioBPctTarifa: 25, anos: 25, pr: 0.78,
+  reajusteTarifa: 6, degradacao: 0.5, fioBPctTarifa: 25, tusdPctTarifa: 60, anos: 25, pr: 0.78,
+  // ECR (Lei 15.269/2025): % do desconto da energia compensada que volta para a conta.
+  // Fator de 2027 do orçamento da CDE aprovado pela ANEEL em 15/12/2026; mantido nos anos seguintes (premissa).
+  ecrFator: 52.9, ecrInicio: 2027,
   iluminacaoPublica: 50                  // R$/mês, entra na conta com e sem energia solar
 };
 /* irradiação média (HSP, kWh/m²/dia) por estado — capitais, referência CRESESB */
@@ -756,6 +760,7 @@ const anosMeses = a => { if(a==null) return 'acima de 25 anos'; let y=Math.floor
 
 /* ---------- motor de cálculo (Lei 14.300) ---------- */
 function fioBPct(ano){ return ano < 2023 ? 0 : (FIOB[ano] ?? 100); }
+function ecrPct(ano){ return ano < CONFIG.ecrInicio ? 0 : CONFIG.ecrFator; }
 function simular(){
   const C = CONFIG, tarifa = C.tarifa, disp = DISP[state.ligacao];
   const cip = C.iluminacaoPublica;
@@ -767,7 +772,7 @@ function simular(){
   kwp = modulos * C.moduloW / 1000;
   const geracao = kwp * hsp * 30.42 * C.pr;
   const invest = C.precoFixo + kwp * C.precoPorKwp;
-  const fioB = tarifa * C.fioBPctTarifa / 100, sim = SIMULT[state.tipo] / 100;
+  const fioB = tarifa * C.fioBPctTarifa / 100, tusd = tarifa * C.tusdPctTarifa / 100, sim = SIMULT[state.tipo] / 100;
   const inicio = new Date(); inicio.setDate(inicio.getDate() + 60);
   const y0 = inicio.getFullYear(), m0 = inicio.getMonth();
   let credito = 0, acc = -invest, payback = null, eco25 = 0, sem1 = 0, com1 = 0;
@@ -779,7 +784,10 @@ function simular(){
       const G = geracao * Math.pow(1 - C.degradacao/100, a);
       const S = Math.min(G * sim, consumo), inj = G - S, rede = consumo - S;
       const disponivel = credito + inj, K = Math.min(disponivel, rede); credito = disponivel - K;
-      const conta = Math.max((rede - K) * tarifa * f + K * fioB * f * fioBPct(ano)/100, disp * tarifa * f);
+      const pctFio = fioBPct(ano) / 100;
+      /* ECR: parte do desconto da energia compensada (a TUSD que deixa de ser paga) volta para a conta; créditos não abatem */
+      const ecr = K * Math.max(tusd - fioB * pctFio, 0) * f * ecrPct(ano) / 100;
+      const conta = Math.max((rede - K) * tarifa * f + K * fioB * f * pctFio, disp * tarifa * f) + ecr;
       semA += consumo * tarifa * f + cip; comA += conta + cip;
     }
     const eco = semA - comA, ant = acc; acc += eco; eco25 += eco;
@@ -821,7 +829,7 @@ function render(){
   $('rPay').textContent = anosMeses(r.payback);
   $('r25').textContent = brl(r.eco25);
   $('rGer').textContent = Math.round(r.geracao).toLocaleString('pt-BR') + ' kWh';
-  $('resNote').textContent = `Estimativa com irradiação média de ${String(r.hsp).replace('.',',')} kWh/m²/dia em ${UF_NOMES[state.uf]}, tarifa de ${brl(CONFIG.tarifa,2)}/kWh com reajuste de ${CONFIG.reajusteTarifa}% ao ano, fator de simultaneidade de ${SIMULT[state.tipo]}% (sem Fio B sobre a energia usada na hora), taxa mínima de ${r.disp} kWh, iluminação pública de ${brl(CONFIG.iluminacaoPublica,2)} e cobrança do Fio B pela Lei 14.300. O valor final depende da visita técnica.`;
+  $('resNote').textContent = `Estimativa com irradiação média de ${String(r.hsp).replace('.',',')} kWh/m²/dia em ${UF_NOMES[state.uf]}, tarifa de ${brl(CONFIG.tarifa,2)}/kWh com reajuste de ${CONFIG.reajusteTarifa}% ao ano, fator de simultaneidade de ${SIMULT[state.tipo]}% (sem Fio B nem ECR sobre a energia usada na hora), taxa mínima de ${r.disp} kWh, iluminação pública de ${brl(CONFIG.iluminacaoPublica,2)}, cobrança do Fio B pela Lei 14.300 e ECR a partir de ${CONFIG.ecrInicio} (${String(CONFIG.ecrFator).replace('.',',')}% do desconto da energia compensada). O valor final depende da visita técnica.`;
   const rc = $('receipt'); rc.classList.remove('bump'); void rc.offsetWidth; rc.classList.add('bump');
   if(state.lead) $('waBtn').href = waLink(leadMessage(state.lead, r));
 }
